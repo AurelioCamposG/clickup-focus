@@ -11,6 +11,8 @@ interface Props {
   sortBy: SortBy;
   onSortChange: (s: SortBy) => void;
   timerAvailable: boolean;
+  /** Oculta el selector de orden (la vista "Cerradas" ordena siempre por fecha de cierre). */
+  hideSort?: boolean;
 }
 
 const SORTS: Array<{ id: SortBy; label: string }> = [
@@ -20,7 +22,7 @@ const SORTS: Array<{ id: SortBy; label: string }> = [
 ];
 
 export const FilterBar = forwardRef<HTMLInputElement, Props>(function FilterBar(
-  { filters, onChange, tasks, sortBy, onSortChange, timerAvailable },
+  { filters, onChange, tasks, sortBy, onSortChange, timerAvailable, hideSort = false },
   searchRef,
 ) {
   const set = (patch: Partial<TaskFilters>) => onChange({ ...filters, ...patch });
@@ -178,6 +180,11 @@ export const FilterBar = forwardRef<HTMLInputElement, Props>(function FilterBar(
       )}
 
       <div className="ml-auto">
+        {hideSort ? (
+          <span className="flex items-center gap-1.5 text-[12px] text-faint">
+            <ArrowDownUp size={13} /> Más recientes primero
+          </span>
+        ) : (
         <Dropdown icon={<ArrowDownUp size={13} />} label={SORTS.find((s) => s.id === sortBy)?.label ?? ''} width={220} align="end">
           {(close) =>
             SORTS.map((s) => (
@@ -188,6 +195,7 @@ export const FilterBar = forwardRef<HTMLInputElement, Props>(function FilterBar(
             ))
           }
         </Dropdown>
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { CheckCircle2, CornerDownRight, ExternalLink, GitBranch, List as ListIcon, Play, Square } from 'lucide-react';
 import type { Task, TimeFormat } from '../types';
 import { useUi } from '../lib/ui';
-import { checklistProgress } from '../utils/tasks';
+import { closedLabel } from '../utils/dates';
+import { checklistProgress, closedAt } from '../utils/tasks';
 import { ChecklistBadge, DueBadge, PriorityIcon, TimeBadge } from './Badges';
 import { StatusPill } from './StatusPill';
 
@@ -14,9 +15,11 @@ interface Props {
   selected: boolean;
   /** ms transcurridos si el timer activo es de esta tarea; null si no. */
   runningMs: number | null;
+  /** Fila de la pestaña "Cerradas": muestra la fecha de cierre y oculta completar/cronómetro. */
+  closed?: boolean;
 }
 
-function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs }: Props) {
+function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs, closed = false }: Props) {
   const ui = useUi();
   const progress = checklistProgress(task);
   const running = runningMs !== null;
@@ -37,7 +40,7 @@ function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs }
       <PriorityIcon priority={task.priority} />
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {task.parent && <CornerDownRight size={12} className="shrink-0 text-faint" aria-label="Subtarea" />}
-        <span className="truncate text-[13px] text-fg">{task.name}</span>
+        <span className={`truncate text-[13px] ${closed ? 'text-muted line-through decoration-faint' : 'text-fg'}`}>{task.name}</span>
         {hasSubtasks && (
           <span title="Tiene subtareas" className="shrink-0 text-faint">
             <GitBranch size={12} />
@@ -48,7 +51,11 @@ function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs }
       <div className="flex shrink-0 items-center gap-2.5 group-hover:opacity-0 group-focus-within:opacity-0">
         <ChecklistBadge done={progress.done} total={progress.total} />
         {ui.timeTracking && <TimeBadge spent={(task.timeSpent ?? 0) + (runningMs ?? 0)} estimate={task.timeEstimate} running={running} />}
-        <DueBadge due={task} timeFormat={timeFormat} now={now} />
+        {closed ? (
+          <span className="text-[11px] tabular-nums text-ok/80">{closedLabel(closedAt(task), timeFormat, now)}</span>
+        ) : (
+          <DueBadge due={task} timeFormat={timeFormat} now={now} />
+        )}
         <span className="hidden max-w-[140px] items-center gap-1 truncate text-[11px] text-faint lg:inline-flex" title={`${task.spaceName} / ${task.listName}`}>
           <ListIcon size={11} className="shrink-0" />
           <span className="truncate">{task.listName}</span>
@@ -57,7 +64,7 @@ function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs }
 
       {/* Acciones rápidas al pasar el mouse */}
       <div className="absolute right-3 hidden items-center gap-0.5 rounded-md border border-line bg-surface-3 p-0.5 shadow-lg group-hover:flex group-focus-within:flex">
-        {ui.timeTracking && (
+        {ui.timeTracking && !closed && (
           <button
             className={`icon-btn h-7 w-7 ${running ? 'text-danger hover:text-danger' : 'hover:text-ok'}`}
             title={running ? 'Detener cronómetro' : 'Iniciar cronómetro'}
@@ -69,16 +76,18 @@ function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs }
             {running ? <Square size={13} fill="currentColor" /> : <Play size={14} />}
           </button>
         )}
-        <button
-          className="icon-btn h-7 w-7 hover:text-ok"
-          title="Completar"
-          onClick={(e) => {
-            e.stopPropagation();
-            void ui.completeTask(task);
-          }}
-        >
-          <CheckCircle2 size={15} />
-        </button>
+        {!closed && (
+          <button
+            className="icon-btn h-7 w-7 hover:text-ok"
+            title="Completar"
+            onClick={(e) => {
+              e.stopPropagation();
+              void ui.completeTask(task);
+            }}
+          >
+            <CheckCircle2 size={15} />
+          </button>
+        )}
         <button
           className="icon-btn h-7 w-7"
           title="Abrir en ClickUp"

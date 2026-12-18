@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlarmClockOff, CalendarDays, CalendarRange, CircleDashed, Inbox, Plus, Settings } from 'lucide-react';
+import { AlarmClockOff, CalendarDays, CalendarRange, CheckCheck, CircleDashed, Inbox, Plus, Settings } from 'lucide-react';
 import type { ViewId } from '../types';
 import { useUi } from '../lib/ui';
 import { VIEWS } from '../utils/tasks';
@@ -11,6 +11,7 @@ const ICONS: Record<ViewId, typeof Inbox> = {
   upcoming: CalendarRange,
   nodate: CircleDashed,
   all: Inbox,
+  closed: CheckCheck,
 };
 
 interface Props {
@@ -47,6 +48,8 @@ export function Sidebar({ view, onViewChange, counts, extra }: Props) {
               key={v.id}
               onClick={() => onViewChange(v.id)}
               className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${
+                v.id === 'closed' ? 'mt-2 border-t border-line pt-2.5' : ''
+              } ${
                 active ? 'bg-surface-3 text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg'
               }`}
             >

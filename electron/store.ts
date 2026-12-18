@@ -43,6 +43,8 @@ export interface TimerCache {
 export interface CacheData {
   teamId: string | null;
   tasks: Task[];
+  /** Mis tareas cerradas en los últimos 7 días (pestaña "Cerradas"). */
+  closedTasks: Task[];
   lastSyncAt: number | null;
   hierarchy: Hierarchy | null;
   listStatuses: Record<string, ListStatusesCacheEntry>;
@@ -164,6 +166,7 @@ export class Store {
     this.cache = new JsonFile<CacheData>(file('cache.json'), () => ({
       teamId: null,
       tasks: [],
+      closedTasks: [],
       lastSyncAt: null,
       hierarchy: null,
       listStatuses: {},

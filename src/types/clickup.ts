@@ -82,6 +82,8 @@ export interface Task {
   checklists: Checklist[];
   dateCreated: number;
   dateUpdated: number;
+  /** Fecha de cierre (date_closed o date_done) en ms; null si está abierta. */
+  dateClosed: number | null;
 }
 
 export interface SubtaskRef {

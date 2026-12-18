@@ -36,6 +36,8 @@ const HIERARCHY_TTL_MS = 60 * 60 * 1000;
 const STATUSES_TTL_MS = 60 * 60 * 1000;
 const RETRY_DELAYS_MS = [60_000, 120_000, 300_000, 600_000];
 const MAX_SEEN_IDS = 5000;
+/** Ventana de la pestaña "Cerradas". */
+export const CLOSED_WINDOW_MS = 7 * 86_400_000;
 
 export type SyncReason = 'startup' | 'manual' | 'poll' | 'retry' | 'settings' | 'connect';
 
@@ -202,6 +204,7 @@ export class DataService {
     this.store.cache.set({
       teamId: this.teamId,
       tasks: [],
+      closedTasks: [],
       lastSyncAt: null,
       hierarchy: null,
       listStatuses: {},
@@ -292,30 +295,47 @@ export class DataService {
     return userId !== null && isAssignedTo(task, userId) && isOpenStatus(task.status);
   }
 
+  /** Cerrada (closed/done), mía y cerrada dentro de la ventana de 7 días. */
+  isMineAndRecentlyClosed(task: Task, now = Date.now()): boolean {
+    const userId = this.userId;
+    if (userId === null || !isAssignedTo(task, userId) || isOpenStatus(task.status)) return false;
+    const closedAt = task.dateClosed ?? task.dateUpdated;
+    return now - closedAt <= CLOSED_WINDOW_MS;
+  }
+
+  /** Coloca la tarea en la lista que le toca (pendientes o cerradas) y la quita de la otra. */
   upsertTask(task: Task): void {
     const cache = this.store.cache.get();
-    const others = cache.tasks.filter((t) => t.id !== task.id);
-    const tasks = this.isMineAndOpen(task) ? [...others, task] : others;
-    this.store.cache.update({ tasks });
+    const normalized = !isOpenStatus(task.status) && task.dateClosed == null ? { ...task, dateClosed: Date.now() } : task;
+    const tasks = cache.tasks.filter((t) => t.id !== task.id);
+    const closedTasks = (cache.closedTasks ?? []).filter((t) => t.id !== task.id);
+    if (this.isMineAndOpen(normalized)) tasks.push(normalized);
+    else if (this.isMineAndRecentlyClosed(normalized)) closedTasks.push(normalized);
+    this.store.cache.update({ tasks, closedTasks });
     this.changed();
   }
 
   removeTask(taskId: string): void {
     const cache = this.store.cache.get();
-    this.store.cache.update({ tasks: cache.tasks.filter((t) => t.id !== taskId) });
+    this.store.cache.update({
+      tasks: cache.tasks.filter((t) => t.id !== taskId),
+      closedTasks: (cache.closedTasks ?? []).filter((t) => t.id !== taskId),
+    });
     this.changed();
   }
 
   patchCachedTask(taskId: string, patch: (t: Task) => Task): void {
     const cache = this.store.cache.get();
     let touched = false;
-    const tasks = cache.tasks.map((t) => {
+    const apply = (t: Task) => {
       if (t.id !== taskId) return t;
       touched = true;
       return patch(t);
-    });
+    };
+    const tasks = cache.tasks.map(apply);
+    const closedTasks = (cache.closedTasks ?? []).map(apply);
     if (touched) {
-      this.store.cache.update({ tasks });
+      this.store.cache.update({ tasks, closedTasks });
       this.changed();
     }
   }
@@ -335,7 +355,8 @@ export class DataService {
   // ---------------- Operaciones sobre tareas ----------------
 
   private findCached(taskId: string): Task | undefined {
-    return this.store.cache.get().tasks.find((t) => t.id === taskId);
+    const cache = this.store.cache.get();
+    return cache.tasks.find((t) => t.id === taskId) ?? (cache.closedTasks ?? []).find((t) => t.id === taskId);
   }
 
   /** Normaliza conservando datos que algunas respuestas (PUT) no incluyen. */
@@ -364,7 +385,9 @@ export class DataService {
     }
     const detail = toTaskDetail(raw, this.normalizeContext(), userId, parentName);
     const { subtasks: _s, parentName: _p, assignedToMe: _a, ...task } = detail;
-    if (this.findCached(taskId) || this.isMineAndOpen(task)) this.upsertTask(task);
+    if (this.findCached(taskId) || this.isMineAndOpen(task) || this.isMineAndRecentlyClosed(task)) {
+      this.upsertTask(task);
+    }
     return detail;
   }
 
@@ -747,8 +770,9 @@ export class DataService {
 
       const newTasks = this.detectNewTasks(teamId, tasks);
       const overrides = this.pruneOverrides(tasks);
+      const closedTasks = await this.fetchRecentlyClosed(teamId, userId);
       const now = Date.now();
-      this.store.cache.update({ teamId, tasks, lastSyncAt: now, dueOverrides: overrides });
+      this.store.cache.update({ teamId, tasks, closedTasks, lastSyncAt: now, dueOverrides: overrides });
       await this.refreshTimerQuietly();
 
       this.retryIndex = 0;
@@ -758,6 +782,25 @@ export class DataService {
     } catch (err) {
       this.handleError(err);
       if (!(err instanceof ClickUpApiError && err.kind === 'auth')) this.scheduleRetry();
+    }
+  }
+
+  /**
+   * Mis tareas cerradas en los últimos 7 días. Si la consulta falla se conservan las
+   * cacheadas (recortadas a la ventana) para no bloquear la sincronización de pendientes.
+   */
+  private async fetchRecentlyClosed(teamId: string, userId: number): Promise<Task[]> {
+    const now = Date.now();
+    try {
+      const raw = await this.client.getMyTasks(teamId, userId, { includeClosed: true, updatedSince: now - CLOSED_WINDOW_MS });
+      const ctx = this.normalizeContext();
+      return raw
+        .map((r) => normalizeTask(r, ctx))
+        .filter((t) => isAssignedTo(t, userId) && this.isMineAndRecentlyClosed(t, now));
+    } catch (err) {
+      if (err instanceof ClickUpApiError && err.kind === 'auth') throw err;
+      console.warn('[sync] No se pudieron cargar las tareas cerradas', err);
+      return (this.store.cache.get().closedTasks ?? []).filter((t) => this.isMineAndRecentlyClosed(t, now));
     }
   }
 

@@ -8,7 +8,18 @@ export const VIEWS: Array<{ id: ViewId; label: string }> = [
   { id: 'upcoming', label: 'Próximos 7 días' },
   { id: 'nodate', label: 'Sin fecha' },
   { id: 'all', label: 'Todas mis pendientes' },
+  { id: 'closed', label: 'Cerradas (7 días)' },
 ];
+
+/** Estatus de cierre (closed) o terminado (done). */
+export function isClosedTask(task: Pick<Task, 'status'>): boolean {
+  return task.status.type === 'closed' || task.status.type === 'done';
+}
+
+/** Momento de cierre; si ClickUp no envía date_closed/date_done se usa la última actualización. */
+export function closedAt(task: Pick<Task, 'dateClosed' | 'dateUpdated'>): number {
+  return task.dateClosed ?? task.dateUpdated;
+}
 
 export function matchesView(task: Task, view: ViewId, now: number): boolean {
   switch (view) {
@@ -21,12 +32,15 @@ export function matchesView(task: Task, view: ViewId, now: number): boolean {
     case 'nodate':
       return task.dueDate === null;
     case 'all':
-      return true;
+      return !isClosedTask(task);
+    case 'closed':
+      return isClosedTask(task);
   }
 }
 
-export function viewCounts(tasks: Task[], now: number): Record<ViewId, number> {
-  const counts: Record<ViewId, number> = { overdue: 0, today: 0, upcoming: 0, nodate: 0, all: tasks.length };
+/** Conteos de las vistas de pendientes; `closedCount` viene de la lista aparte de cerradas. */
+export function viewCounts(tasks: Task[], now: number, closedCount = 0): Record<ViewId, number> {
+  const counts: Record<ViewId, number> = { overdue: 0, today: 0, upcoming: 0, nodate: 0, all: tasks.length, closed: closedCount };
   for (const t of tasks) {
     if (isOverdue(t, now)) counts.overdue++;
     if (isDueToday(t, now)) counts.today++;
@@ -40,6 +54,8 @@ const PRIORITY_RANK = (p: PriorityLevel | null) => p ?? 5;
 
 export function sortTasks(tasks: Task[], sortBy: SortBy, view: ViewId): Task[] {
   const copy = [...tasks];
+  // Cerradas: siempre la más reciente primero.
+  if (view === 'closed') return copy.sort((a, b) => closedAt(b) - closedAt(a));
   const byDue = (a: Task, b: Task) => compareDue(a, b);
   if (sortBy === 'priority') {
     copy.sort((a, b) => PRIORITY_RANK(a.priority) - PRIORITY_RANK(b.priority) || byDue(a, b));

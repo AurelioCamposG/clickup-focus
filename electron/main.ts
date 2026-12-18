@@ -41,6 +41,7 @@ function buildState(): AppState {
     workspaces: session.workspaces,
     hierarchy: cache.hierarchy,
     tasks: cache.tasks,
+    closedTasks: cache.closedTasks ?? [],
     sync: data.sync,
     timer: cache.timer,
     window: windows.state,

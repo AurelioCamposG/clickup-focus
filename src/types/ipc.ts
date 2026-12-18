@@ -41,13 +41,15 @@ export interface AppState {
   workspaces: Workspace[];
   hierarchy: Hierarchy | null;
   tasks: Task[];
+  /** Mis tareas cerradas en los últimos 7 días. */
+  closedTasks: Task[];
   sync: SyncState;
   timer: TimerState;
   window: WindowState;
   appVersion: string;
 }
 
-export type ViewId = 'overdue' | 'today' | 'upcoming' | 'nodate' | 'all';
+export type ViewId = 'overdue' | 'today' | 'upcoming' | 'nodate' | 'all' | 'closed';
 
 /** Evento de navegación enviado desde Main (tray, notificaciones, atajos). */
 export interface NavigateEvent {

@@ -56,11 +56,13 @@ export function MainView({ state, view, onViewChange, selectedTaskId }: Props) {
   }, []);
 
   const timerTaskId = state.timer.current?.taskId ?? null;
-  const counts = useMemo(() => viewCounts(state.tasks, now), [state.tasks, now]);
+  // La pestaña "Cerradas" usa su propia lista (cerradas en los últimos 7 días).
+  const source = view === 'closed' ? state.closedTasks : state.tasks;
+  const counts = useMemo(() => viewCounts(state.tasks, now, state.closedTasks.length), [state.tasks, state.closedTasks.length, now]);
   const visible = useMemo(() => {
-    const inView = state.tasks.filter((t) => matchesView(t, view, now));
+    const inView = source.filter((t) => matchesView(t, view, now));
     return sortTasks(applyFilters(inView, filters, timerTaskId), state.settings.sortBy, view);
-  }, [state.tasks, view, now, filters, timerTaskId, state.settings.sortBy]);
+  }, [source, view, now, filters, timerTaskId, state.settings.sortBy]);
 
   const setSort = (sortBy: SortBy) => void call(api().updateSettings({ sortBy })).catch(() => undefined);
   const viewLabel = VIEWS.find((v) => v.id === view)?.label ?? '';
@@ -109,14 +111,15 @@ export function MainView({ state, view, onViewChange, selectedTaskId }: Props) {
             ref={searchRef}
             filters={filters}
             onChange={setFilters}
-            tasks={state.tasks}
+            tasks={source}
             sortBy={state.settings.sortBy}
             onSortChange={setSort}
             timerAvailable={ui.timeTracking}
+            hideSort={view === 'closed'}
           />
           <TaskList
             tasks={visible}
-            allTasks={state.tasks}
+            allTasks={source}
             view={view}
             now={now}
             timeFormat={state.settings.timeFormat}

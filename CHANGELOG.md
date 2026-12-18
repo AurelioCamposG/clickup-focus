@@ -6,6 +6,15 @@ Todos los cambios relevantes de ClickUp Focus. El formato sigue [Keep a Changelo
 - **MINOR** (1.1.0): funcionalidades nuevas compatibles.
 - **PATCH** (1.0.1): correcciones de errores.
 
+## [1.1.0] - 2026-12-18
+
+### Añadido
+- Pestaña **Cerradas (7 días)**: tus tareas cerradas (estatus `closed` o `done`) en los últimos 7 días, separadas de las pendientes, ordenadas por fecha de cierre ("Cerrada hoy • 14:20", "Cerrada ayer", "Cerrada 12 dic").
+- Al completar una tarea pasa al instante a "Cerradas"; al reabrirla (o deshacer) vuelve a pendientes.
+
+### Cambiado
+- La sincronización hace una consulta adicional de tareas cerradas actualizadas en los últimos 7 días; si falla, se conservan las cerradas en caché sin afectar a las pendientes.
+
 ## [1.0.0] - 2026-12-18
 
 ### Añadido
@@ -21,4 +30,5 @@ Todos los cambios relevantes de ClickUp Focus. El formato sigue [Keep a Changelo
 - Sincronización automática configurable, indicador de conexión y modo offline con caché.
 - Instalador NSIS y ejecutable portable para Windows.
 
+[1.1.0]: https://github.com/AurelioCamposG/clickup-focus/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AurelioCamposG/clickup-focus/releases/tag/v1.0.0

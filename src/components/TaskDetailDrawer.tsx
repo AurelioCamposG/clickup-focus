@@ -58,7 +58,7 @@ export function TaskDetailDrawer({ taskId, onClose, renderSections }: Props) {
   const descTimer = useRef<number | null>(null);
 
   // La versión "viva" desde la caché de Main (refleja cambios de sync, checklists y timer).
-  const live = ui.state.tasks.find((t) => t.id === taskId) ?? null;
+  const live = ui.state.tasks.find((t) => t.id === taskId) ?? ui.state.closedTasks.find((t) => t.id === taskId) ?? null;
   const task = useMemo<TaskDetail | null>(() => (detail ? (live ? { ...detail, ...live } : detail) : null), [detail, live]);
 
   const hydrate = useCallback((d: TaskDetail) => {

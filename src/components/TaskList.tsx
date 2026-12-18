@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CalendarCheck2, Inbox, PartyPopper, SearchX } from 'lucide-react';
+import { CalendarCheck2, CheckCheck, Inbox, PartyPopper, SearchX } from 'lucide-react';
 import type { Task, TimeFormat, ViewId } from '../types';
 import { TaskRow } from './TaskRow';
 
@@ -23,6 +23,7 @@ const EMPTY: Record<ViewId, { title: string; hint: string; icon: typeof Inbox }>
   upcoming: { title: 'Semana despejada', hint: 'Sin entregas en los próximos 7 días.', icon: CalendarCheck2 },
   nodate: { title: 'Todo tiene fecha', hint: 'No hay tareas pendientes sin fecha.', icon: Inbox },
   all: { title: 'Sin pendientes', hint: 'No tienes tareas abiertas asignadas.', icon: Inbox },
+  closed: { title: 'Nada cerrado aún', hint: 'No cerraste tareas en los últimos 7 días.', icon: CheckCheck },
 };
 
 export function TaskList({ tasks, allTasks, view, now, timeFormat, filtered, selectedId, loading, timerTaskId, timerStart, liveNow }: Props) {
@@ -57,6 +58,7 @@ export function TaskList({ tasks, allTasks, view, now, timeFormat, filtered, sel
           hasSubtasks={parentIds.has(t.id)}
           selected={t.id === selectedId}
           runningMs={t.id === timerTaskId && timerStart !== null ? liveNow - timerStart : null}
+          closed={view === 'closed'}
         />
       ))}
       <div className="h-16" />

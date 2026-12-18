@@ -253,6 +253,14 @@ export function formatClock(ms: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
+/** "Cerrada hoy • 14:20", "Cerrada ayer • 09:10", "Cerrada 12 dic". */
+export function closedLabel(ms: number, fmt: TimeFormat, now = Date.now()): string {
+  const diff = calendarDayDiff(ms, now);
+  if (diff === 0) return `Cerrada hoy • ${formatTime(ms, fmt)}`;
+  if (diff === -1) return `Cerrada ayer • ${formatTime(ms, fmt)}`;
+  return `Cerrada ${formatShortDate(ms, now)}`;
+}
+
 export function relativeTime(ms: number, now = Date.now()): string {
   const diff = Math.round((now - ms) / 1000);
   if (diff < 45) return 'hace unos segundos';

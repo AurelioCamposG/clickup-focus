@@ -72,6 +72,8 @@ export interface RawTask {
   status: RawStatus;
   date_created: NumLike;
   date_updated: NumLike;
+  date_closed?: NumLike;
+  date_done?: NumLike;
   assignees: RawUser[];
   checklists?: RawChecklist[] | null;
   parent: string | null;
@@ -242,6 +244,7 @@ export function normalizeTask(raw: RawTask, ctx: NormalizeContext): Task {
     checklists: (raw.checklists ?? []).map(normalizeChecklist).sort((a, b) => a.orderindex - b.orderindex),
     dateCreated: toMs(raw.date_created) ?? 0,
     dateUpdated: toMs(raw.date_updated) ?? 0,
+    dateClosed: toMs(raw.date_closed) ?? toMs(raw.date_done),
   };
 }
 
@@ -489,15 +492,23 @@ export class ClickUpClient {
 
   // ---------------- Tareas ----------------
 
-  /** Solo mis tareas pendientes (paginadas hasta last_page). */
-  async getMyTasks(teamId: string, userId: number): Promise<RawTask[]> {
+  /**
+   * Mis tareas (paginadas hasta last_page). Por defecto solo pendientes; con `includeClosed`
+   * y `updatedSince` trae también las cerradas actualizadas desde esa fecha.
+   */
+  async getMyTasks(
+    teamId: string,
+    userId: number,
+    opts: { includeClosed?: boolean; updatedSince?: number } = {},
+  ): Promise<RawTask[]> {
     const all: RawTask[] = [];
     for (let page = 0; page < 100; page++) {
       const res = await this.request<{ tasks: RawTask[]; last_page?: boolean }>('GET', `/team/${teamId}/task`, {
         query: {
           'assignees[]': [userId],
-          include_closed: false,
+          include_closed: Boolean(opts.includeClosed),
           subtasks: true,
+          date_updated_gt: opts.updatedSince,
           page,
         },
       });
