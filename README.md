@@ -24,6 +24,30 @@ npm run typecheck  # solo verificación de tipos (tsc --noEmit)
 npm start          # ejecuta Electron sobre el último build (sin servidor de desarrollo)
 ```
 
+## Instalar y actualizar
+
+- **Instalador** (`release/ClickUp Focus Setup X.Y.Z.exe`): para actualizar, cierra la app (menú de la bandeja → **Salir**) y ejecuta el instalador de la nueva versión. Reemplaza la anterior en la misma carpeta, sin necesidad de desinstalar.
+- **Portable** (`release/ClickUp-Focus-X.Y.Z-portable.exe`): basta con reemplazar el `.exe` anterior por el nuevo.
+- En ambos casos se **conservan** el token, los ajustes, la caché y el historial de notificaciones, porque viven en `%APPDATA%\ClickUp Focus` y no en la carpeta de instalación.
+
+La versión instalada aparece al pie de **Ajustes**. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+
+## Publicar una nueva versión
+
+Cada versión debe quedar documentada y subida a GitHub:
+
+1. Sube la versión en `package.json` siguiendo SemVer (`npm version patch|minor|major --no-git-tag-version`).
+2. Añade la entrada en `CHANGELOG.md` (Añadido / Cambiado / Corregido) y actualiza este README si cambia el uso, los comandos o la arquitectura.
+3. Verifica: `npm run build` (incluye `tsc --noEmit`) y, si hay que distribuirla, `npm run dist`.
+4. Haz commit, crea la etiqueta y súbelo todo:
+
+   ```bash
+   git add -A
+   git commit -m "Release vX.Y.Z"
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin main --follow-tags
+   ```
+
 ## Primer arranque
 
 1. Pega tu token `pk_...` y pulsa **Conectar y verificar** (se valida con `GET /user` y `GET /team`).
