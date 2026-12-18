@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0b0c10;
+  --color-surface: #111218;
+  --color-surface-2: #171920;
+  --color-surface-3: #1e2029;
+  --color-line: #24262f;
+  --color-line-strong: #30333e;
+  --color-fg: #e7e8ec;
+  --color-muted: #8c8f9b;
+  --color-faint: #5d606c;
+  --color-accent: #7c5cff;
+  --color-accent-soft: #7c5cff26;
+  --color-danger: #f43f5e;
+  --color-warn: #f59e0b;
+  --color-ok: #34d399;
+  --font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    overflow: hidden;
+  }
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    user-select: text;
+  }
+  ::selection {
+    background: #7c5cff55;
+  }
+  :focus-visible {
+    outline: 2px solid #7c5cff99;
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2c36;
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #3a3d4a;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    cursor: pointer;
+  }
+  select option {
+    background: #171920;
+  }
+}
+
+@utility drag {
+  -webkit-app-region: drag;
+}
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}
+@utility input {
+  @apply w-full rounded-md border border-line bg-surface-2 px-2.5 py-1.5 text-fg placeholder:text-faint outline-none transition-colors focus:border-accent/70;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-white hover:bg-[#8d70ff];
+}
+@utility btn-ghost {
+  @apply btn text-muted hover:bg-surface-3 hover:text-fg;
+}
+@utility btn-outline {
+  @apply btn border border-line bg-surface-2 text-fg hover:border-line-strong hover:bg-surface-3;
+}
+@utility btn-danger {
+  @apply btn text-danger hover:bg-danger/10;
+}
+@utility icon-btn {
+  @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[11px] text-muted;
+}
+@utility label {
+  @apply mb-1 block text-[11px] font-medium uppercase tracking-wide text-faint;
+}
+@utility card {
+  @apply rounded-lg border border-line bg-surface;
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(6px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.animate-slide-in {
+  animation: slide-in-right 160ms ease-out;
+}
+.animate-fade-in {
+  animation: fade-in 120ms ease-out;
+}
+.animate-pop-in {
+  animation: pop-in 140ms ease-out;
+}
