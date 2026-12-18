@@ -5,6 +5,7 @@ import type {
   ManualTimeInput,
   TimeEntry,
   TimerState,
+  CommentSummary,
   CompleteResult,
   ConnectResult,
   CreateTaskInput,
@@ -38,6 +39,12 @@ const RETRY_DELAYS_MS = [60_000, 120_000, 300_000, 600_000];
 const MAX_SEEN_IDS = 5000;
 /** Ventana de la pestaña "Cerradas". */
 export const CLOSED_WINDOW_MS = 7 * 86_400_000;
+/** Tareas cuyos comentarios se revisan por tanda (deja margen al límite de 100 req/min). */
+const COMMENT_BATCH = 30;
+/** Se vuelven a revisar los comentarios de una tarea pasado este tiempo aunque no haya cambiado. */
+const COMMENT_STALE_MS = 30 * 60_000;
+/** Pausa entre tandas cuando quedan tareas por revisar. */
+const COMMENT_BATCH_PAUSE_MS = 60_000;
 
 export type SyncReason = 'startup' | 'manual' | 'poll' | 'retry' | 'settings' | 'connect';
 
@@ -59,6 +66,8 @@ export class DataService {
   private syncPromise: Promise<void> | null = null;
   private retryTimer: NodeJS.Timeout | null = null;
   private retryIndex = 0;
+  private commentTimer: NodeJS.Timeout | null = null;
+  private commentRefreshRunning = false;
 
   constructor(
     private readonly store: Store,
@@ -201,6 +210,7 @@ export class DataService {
   }
 
   private clearWorkspaceCache(): void {
+    this.cancelCommentRefresh();
     this.store.cache.set({
       teamId: this.teamId,
       tasks: [],
@@ -210,6 +220,7 @@ export class DataService {
       listStatuses: {},
       timer: { ...EMPTY_TIMER },
       dueOverrides: {},
+      commentSummaries: {},
     });
   }
 
@@ -470,8 +481,11 @@ export class DataService {
   }
 
   async getComments(taskId: string): Promise<TaskComment[]> {
-    this.requireContext();
-    return this.client.getComments(taskId);
+    const { userId } = this.requireContext();
+    const comments = await this.client.getComments(taskId);
+    // Aprovecha la carga del panel para refrescar la etiqueta sin peticiones extra (salvo hilos).
+    void this.storeSummaryFromComments(taskId, userId, comments).catch(() => undefined);
+    return comments;
   }
 
   async addComment(taskId: string, text: string): Promise<TaskComment[]> {
@@ -479,7 +493,129 @@ export class DataService {
     const clean = text.trim();
     if (!clean) throw new AppError('El comentario está vacío.', 'validation');
     await this.client.addComment(taskId, clean);
-    return this.client.getComments(taskId);
+    const comments = await this.client.getComments(taskId);
+    const { userId } = this.requireContext();
+    void this.storeSummaryFromComments(taskId, userId, comments).catch(() => undefined);
+    return comments;
+  }
+
+  // ---------------- Conversación: quién comentó por última vez ----------------
+
+  /** Programa una revisión de comentarios (no bloquea la sincronización). */
+  scheduleCommentRefresh(delayMs = 0): void {
+    if (this.commentTimer) clearTimeout(this.commentTimer);
+    this.commentTimer = setTimeout(() => {
+      this.commentTimer = null;
+      void this.refreshCommentSummaries();
+    }, delayMs);
+    this.commentTimer.unref?.();
+  }
+
+  private cancelCommentRefresh(): void {
+    if (this.commentTimer) clearTimeout(this.commentTimer);
+    this.commentTimer = null;
+  }
+
+  /**
+   * Revisa por tandas los comentarios de mis tareas pendientes: primero las nunca revisadas,
+   * luego las que cambiaron desde la última revisión y por último las más antiguas.
+   */
+  private async refreshCommentSummaries(): Promise<void> {
+    if (this.commentRefreshRunning || !this.isReady()) return;
+    const { teamId, userId } = this.requireContext();
+    this.commentRefreshRunning = true;
+    try {
+      const cache = this.store.cache.get();
+      const summaries = { ...(cache.commentSummaries ?? {}) };
+      // Olvida las tareas que ya no están en mis listas.
+      const keep = new Set([...cache.tasks, ...(cache.closedTasks ?? [])].map((t) => t.id));
+      let pruned = false;
+      for (const id of Object.keys(summaries)) {
+        if (!keep.has(id)) {
+          delete summaries[id];
+          pruned = true;
+        }
+      }
+      if (pruned) this.store.cache.update({ commentSummaries: summaries });
+
+      const now = Date.now();
+      const rank = (t: Task): number => {
+        const s = summaries[t.id];
+        if (!s) return 0;
+        if (s.checkedUpdated !== t.dateUpdated) return 1;
+        return 2;
+      };
+      const pending = cache.tasks
+        .filter((t) => {
+          const s = summaries[t.id];
+          return !s || s.checkedUpdated !== t.dateUpdated || now - s.checkedAt > COMMENT_STALE_MS;
+        })
+        .sort((a, b) => rank(a) - rank(b) || (summaries[a.id]?.checkedAt ?? 0) - (summaries[b.id]?.checkedAt ?? 0));
+
+      const batch = pending.slice(0, COMMENT_BATCH);
+      for (const task of batch) {
+        if (this.teamId !== teamId || !this.isReady()) return;
+        try {
+          const comments = await this.client.getComments(task.id);
+          await this.storeSummaryFromComments(task.id, userId, comments, task.dateUpdated);
+        } catch (err) {
+          if (err instanceof ClickUpApiError && err.kind === 'auth') {
+            this.handleError(err);
+            return;
+          }
+          if (err instanceof ClickUpApiError && (err.kind === 'rate_limit' || err.kind === 'network')) break;
+          // Sin acceso a los comentarios de esa tarea (p. ej. 403/404): se marca revisada sin conversación.
+          console.warn('[comments] No se pudieron leer los comentarios de', task.id, err);
+          this.setCommentSummary(task.id, emptySummary(task.dateUpdated));
+        }
+      }
+      if (pending.length > batch.length) this.scheduleCommentRefresh(COMMENT_BATCH_PAUSE_MS);
+    } finally {
+      this.commentRefreshRunning = false;
+    }
+  }
+
+  /** Calcula el resumen a partir de los comentarios (y del hilo del último, si tiene respuestas). */
+  private async storeSummaryFromComments(
+    taskId: string,
+    userId: number,
+    comments: TaskComment[],
+    checkedUpdated?: number,
+  ): Promise<void> {
+    const updated = checkedUpdated ?? this.findCached(taskId)?.dateUpdated;
+    if (updated === undefined) return;
+    if (comments.length === 0) {
+      this.setCommentSummary(taskId, emptySummary(updated));
+      return;
+    }
+    const lastTop = comments[comments.length - 1];
+    let last = lastTop;
+    let iCommented = comments.some((c) => c.user.id === userId);
+    if (lastTop.replyCount > 0) {
+      try {
+        const replies = await this.client.getCommentReplies(lastTop.id);
+        if (replies.some((r) => r.user.id === userId)) iCommented = true;
+        const lastReply = replies[replies.length - 1];
+        if (lastReply && lastReply.date >= lastTop.date) last = lastReply;
+      } catch (err) {
+        // Si el hilo no se puede leer se usa el último comentario principal.
+        if (err instanceof ClickUpApiError && err.kind === 'auth') throw err;
+      }
+    }
+    this.setCommentSummary(taskId, {
+      checkedUpdated: updated,
+      checkedAt: Date.now(),
+      lastAt: last.date,
+      lastByMe: last.user.id === userId,
+      lastBy: last.user.username || null,
+      iCommented,
+    });
+  }
+
+  private setCommentSummary(taskId: string, summary: CommentSummary): void {
+    const cache = this.store.cache.get();
+    this.store.cache.update({ commentSummaries: { ...(cache.commentSummaries ?? {}), [taskId]: summary } });
+    this.changed();
   }
 
   // ---------------- Checklists (actualizan la caché local al instante) ----------------
@@ -779,6 +915,7 @@ export class DataService {
       this.syncState = { status: 'idle', message: null, lastSyncAt: now, retryAt: null };
       this.changed();
       this.hooks.onSynced?.({ tasks, newTasks });
+      this.scheduleCommentRefresh(0);
     } catch (err) {
       this.handleError(err);
       if (!(err instanceof ClickUpApiError && err.kind === 'auth')) this.scheduleRetry();
@@ -876,4 +1013,8 @@ export class DataService {
     this.retryTimer = null;
     if (this.syncState.retryAt !== null) this.syncState = { ...this.syncState, retryAt: null };
   }
+}
+
+function emptySummary(checkedUpdated: number): CommentSummary {
+  return { checkedUpdated, checkedAt: Date.now(), lastAt: null, lastByMe: false, lastBy: null, iCommented: false };
 }

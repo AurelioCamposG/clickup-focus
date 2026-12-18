@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { CheckCircle2, CornerDownRight, ExternalLink, GitBranch, List as ListIcon, Play, Square } from 'lucide-react';
-import type { Task, TimeFormat } from '../types';
+import type { CommentSummary, Task, TimeFormat } from '../types';
 import { useUi } from '../lib/ui';
 import { closedLabel } from '../utils/dates';
 import { checklistProgress, closedAt } from '../utils/tasks';
-import { ChecklistBadge, DueBadge, PriorityIcon, TimeBadge } from './Badges';
+import { ChecklistBadge, ConversationBadge, DueBadge, PriorityIcon, TimeBadge } from './Badges';
 import { StatusPill } from './StatusPill';
 
 interface Props {
@@ -17,9 +17,11 @@ interface Props {
   runningMs: number | null;
   /** Fila de la pestaña "Cerradas": muestra la fecha de cierre y oculta completar/cronómetro. */
   closed?: boolean;
+  /** Último comentario de la tarea (etiqueta "Esperando" / "Te respondieron"). */
+  comments?: CommentSummary;
 }
 
-function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs, closed = false }: Props) {
+function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs, closed = false, comments }: Props) {
   const ui = useUi();
   const progress = checklistProgress(task);
   const running = runningMs !== null;
@@ -49,6 +51,7 @@ function TaskRowImpl({ task, now, timeFormat, hasSubtasks, selected, runningMs, 
       </div>
 
       <div className="flex shrink-0 items-center gap-2.5 group-hover:opacity-0 group-focus-within:opacity-0">
+        {!closed && <ConversationBadge summary={comments} now={now} />}
         <ChecklistBadge done={progress.done} total={progress.total} />
         {ui.timeTracking && <TimeBadge spent={(task.timeSpent ?? 0) + (runningMs ?? 0)} estimate={task.timeEstimate} running={running} />}
         {closed ? (

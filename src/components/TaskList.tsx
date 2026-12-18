@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { CalendarCheck2, CheckCheck, Inbox, PartyPopper, SearchX } from 'lucide-react';
-import type { Task, TimeFormat, ViewId } from '../types';
+import type { CommentSummary, Task, TimeFormat, ViewId } from '../types';
 import { TaskRow } from './TaskRow';
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
   timerTaskId: string | null;
   timerStart: number | null;
   liveNow: number;
+  commentSummaries: Record<string, CommentSummary>;
 }
 
 const EMPTY: Record<ViewId, { title: string; hint: string; icon: typeof Inbox }> = {
@@ -26,7 +27,7 @@ const EMPTY: Record<ViewId, { title: string; hint: string; icon: typeof Inbox }>
   closed: { title: 'Nada cerrado aún', hint: 'No cerraste tareas en los últimos 7 días.', icon: CheckCheck },
 };
 
-export function TaskList({ tasks, allTasks, view, now, timeFormat, filtered, selectedId, loading, timerTaskId, timerStart, liveNow }: Props) {
+export function TaskList({ tasks, allTasks, view, now, timeFormat, filtered, selectedId, loading, timerTaskId, timerStart, liveNow, commentSummaries }: Props) {
   const parentIds = useMemo(() => {
     const set = new Set<string>();
     for (const t of allTasks) if (t.parent) set.add(t.parent);
@@ -59,6 +60,7 @@ export function TaskList({ tasks, allTasks, view, now, timeFormat, filtered, sel
           selected={t.id === selectedId}
           runningMs={t.id === timerTaskId && timerStart !== null ? liveNow - timerStart : null}
           closed={view === 'closed'}
+          comments={commentSummaries[t.id]}
         />
       ))}
       <div className="h-16" />

@@ -1,4 +1,4 @@
-import type { PriorityLevel, SortBy, Task, ViewId } from '../types';
+import type { CommentSummary, PriorityLevel, SortBy, Task, ViewId } from '../types';
 import { compareDue, isDueNext7Days, isDueToday, isOverdue } from './dates';
 import { normalizeText } from './hierarchy';
 
@@ -83,6 +83,18 @@ export interface TaskFilters {
   priorities: Array<PriorityLevel | 0>;
   withTime: boolean;
   timerActive: boolean;
+  /** Conversación: '' (todas), 'waiting' (esperando respuesta) o 'replied' (te respondieron). */
+  conversation: '' | ConversationState;
+}
+
+/** waiting: el último comentario es mío. replied: comenté antes y alguien escribió después. */
+export type ConversationState = 'waiting' | 'replied';
+
+export function conversationState(summary: CommentSummary | undefined): ConversationState | null {
+  if (!summary || summary.lastAt === null) return null;
+  if (summary.lastByMe) return 'waiting';
+  if (summary.iCommented) return 'replied';
+  return null;
 }
 
 export const EMPTY_FILTERS: TaskFilters = {
@@ -92,13 +104,19 @@ export const EMPTY_FILTERS: TaskFilters = {
   priorities: [],
   withTime: false,
   timerActive: false,
+  conversation: '',
 };
 
 export function hasActiveFilters(f: TaskFilters): boolean {
-  return Boolean(f.search.trim() || f.location || f.statuses.length || f.priorities.length || f.withTime || f.timerActive);
+  return Boolean(f.search.trim() || f.location || f.statuses.length || f.priorities.length || f.withTime || f.timerActive || f.conversation);
 }
 
-export function applyFilters(tasks: Task[], f: TaskFilters, timerTaskId: string | null): Task[] {
+export function applyFilters(
+  tasks: Task[],
+  f: TaskFilters,
+  timerTaskId: string | null,
+  summaries: Record<string, CommentSummary> = {},
+): Task[] {
   const q = normalizeText(f.search.trim());
   return tasks.filter((t) => {
     if (q && !normalizeText(`${t.name} ${t.listName} ${t.customId ?? ''}`).includes(q)) return false;
@@ -108,6 +126,7 @@ export function applyFilters(tasks: Task[], f: TaskFilters, timerTaskId: string 
     if (f.priorities.length && !f.priorities.includes(t.priority ?? 0)) return false;
     if (f.withTime && !(t.dueDate !== null && t.dueDateTime)) return false;
     if (f.timerActive && t.id !== timerTaskId) return false;
+    if (f.conversation && conversationState(summaries[t.id]) !== f.conversation) return false;
     return true;
   });
 }

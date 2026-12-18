@@ -61,8 +61,8 @@ export function MainView({ state, view, onViewChange, selectedTaskId }: Props) {
   const counts = useMemo(() => viewCounts(state.tasks, now, state.closedTasks.length), [state.tasks, state.closedTasks.length, now]);
   const visible = useMemo(() => {
     const inView = source.filter((t) => matchesView(t, view, now));
-    return sortTasks(applyFilters(inView, filters, timerTaskId), state.settings.sortBy, view);
-  }, [source, view, now, filters, timerTaskId, state.settings.sortBy]);
+    return sortTasks(applyFilters(inView, filters, timerTaskId, state.commentSummaries), state.settings.sortBy, view);
+  }, [source, view, now, filters, timerTaskId, state.settings.sortBy, state.commentSummaries]);
 
   const setSort = (sortBy: SortBy) => void call(api().updateSettings({ sortBy })).catch(() => undefined);
   const viewLabel = VIEWS.find((v) => v.id === view)?.label ?? '';
@@ -129,6 +129,7 @@ export function MainView({ state, view, onViewChange, selectedTaskId }: Props) {
             timerTaskId={timerTaskId}
             timerStart={state.timer.current?.start ?? null}
             liveNow={liveNow}
+            commentSummaries={state.commentSummaries}
           />
         </main>
       </div>

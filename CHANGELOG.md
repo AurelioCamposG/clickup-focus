@@ -6,6 +6,16 @@ Todos los cambios relevantes de ClickUp Focus. El formato sigue [Keep a Changelo
 - **MINOR** (1.1.0): funcionalidades nuevas compatibles.
 - **PATCH** (1.0.1): correcciones de errores.
 
+## [1.2.0] - 2026-12-18
+
+### Añadido
+- Etiquetas de conversación en cada tarea pendiente: **Esperando** (el último comentario es tuyo) y **Te respondieron** (comentaste y alguien escribió después), con el autor y la fecha en el tooltip. Tienen en cuenta las respuestas en el hilo del último comentario.
+- Filtro **Conversación**: Todas / Esperando respuesta / Te respondieron.
+
+### Cambiado
+- Tras cada sincronización se revisan los comentarios en segundo plano, en tandas de hasta 30 tareas por minuto (primero las nuevas o modificadas; el resto cada 30 min), sin bloquear la carga de tareas.
+- El botón "Limpiar filtros" restablece todos los filtros, incluido el nuevo.
+
 ## [1.1.0] - 2026-12-18
 
 ### Añadido
@@ -30,5 +40,6 @@ Todos los cambios relevantes de ClickUp Focus. El formato sigue [Keep a Changelo
 - Sincronización automática configurable, indicador de conexión y modo offline con caché.
 - Instalador NSIS y ejecutable portable para Windows.
 
+[1.2.0]: https://github.com/AurelioCamposG/clickup-focus/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AurelioCamposG/clickup-focus/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AurelioCamposG/clickup-focus/releases/tag/v1.0.0

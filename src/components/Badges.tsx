@@ -1,7 +1,7 @@
-import { CalendarClock, CalendarDays, CheckSquare, Clock, Flag } from 'lucide-react';
-import type { PriorityLevel, TimeFormat } from '../types';
-import { dueInfo, formatDuration, type DueFields } from '../utils/dates';
-import { priorityMeta } from '../utils/tasks';
+import { CalendarClock, CalendarDays, CheckSquare, Clock, Flag, Hourglass, MessageSquareReply } from 'lucide-react';
+import type { CommentSummary, PriorityLevel, TimeFormat } from '../types';
+import { dueInfo, formatDuration, relativeTime, type DueFields } from '../utils/dates';
+import { conversationState, priorityMeta } from '../utils/tasks';
 
 export function PriorityIcon({ priority, size = 13, showNone = false }: { priority: PriorityLevel | null; size?: number; showNone?: boolean }) {
   if (priority === null && !showNone) return null;
@@ -63,6 +63,33 @@ export function TimeBadge({ spent, estimate, running }: { spent: number; estimat
       <Clock size={11} className={running ? 'animate-pulse' : ''} />
       {formatDuration(spent)}
       {estimate ? <span className="text-faint">/ {formatDuration(estimate)}</span> : null}
+    </span>
+  );
+}
+
+/** "Esperando" si el último comentario es mío; "Te respondieron" si alguien escribió después de mí. */
+export function ConversationBadge({ summary, now }: { summary: CommentSummary | undefined; now: number }) {
+  const state = conversationState(summary);
+  if (!state || !summary || summary.lastAt === null) return null;
+  const when = relativeTime(summary.lastAt, now);
+  if (state === 'waiting') {
+    return (
+      <span
+        title={`Tu último comentario fue ${when}. Esperando respuesta.`}
+        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-400/30 bg-sky-400/10 px-1.5 py-[1px] text-[11px] font-medium text-sky-300"
+      >
+        <Hourglass size={11} />
+        Esperando
+      </span>
+    );
+  }
+  return (
+    <span
+      title={`${summary.lastBy ?? 'Alguien'} comentó ${when}.`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-accent/40 bg-accent/12 px-1.5 py-[1px] text-[11px] font-medium text-[#b9a8ff]"
+    >
+      <MessageSquareReply size={11} />
+      Te respondieron
     </span>
   );
 }

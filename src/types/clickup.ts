@@ -105,6 +105,8 @@ export interface TaskComment {
   id: string;
   text: string;
   date: number;
+  /** Respuestas en el hilo de este comentario. */
+  replyCount: number;
   user: {
     id: number;
     username: string;
@@ -112,6 +114,19 @@ export interface TaskComment {
     color: string | null;
     profilePicture: string | null;
   };
+}
+
+/** Resumen de la conversación de una tarea: quién comentó por última vez. */
+export interface CommentSummary {
+  /** `dateUpdated` de la tarea cuando se revisaron sus comentarios. */
+  checkedUpdated: number;
+  checkedAt: number;
+  /** Fecha del último comentario (incluye respuestas del hilo); null si no hay comentarios. */
+  lastAt: number | null;
+  lastByMe: boolean;
+  lastBy: string | null;
+  /** Comenté alguna vez en la tarea (entre los comentarios recientes). */
+  iCommented: boolean;
 }
 
 export interface ListRef {

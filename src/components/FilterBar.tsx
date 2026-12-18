@@ -1,7 +1,7 @@
 import { forwardRef, useMemo, useRef, useState } from 'react';
-import { ArrowDownUp, Check, ChevronDown, CircleDot, Clock, FilterX, Flag, MapPin, Search, Timer, X } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronDown, CircleDot, Clock, FilterX, Flag, MapPin, MessagesSquare, Search, Timer, X } from 'lucide-react';
 import type { PriorityLevel, SortBy, Task } from '../types';
-import { PRIORITIES, hasActiveFilters, type TaskFilters } from '../utils/tasks';
+import { EMPTY_FILTERS, PRIORITIES, hasActiveFilters, type ConversationState, type TaskFilters } from '../utils/tasks';
 import { MenuItem, Popover } from './Popover';
 
 interface Props {
@@ -14,6 +14,12 @@ interface Props {
   /** Oculta el selector de orden (la vista "Cerradas" ordena siempre por fecha de cierre). */
   hideSort?: boolean;
 }
+
+const CONVERSATIONS: Array<{ id: '' | ConversationState; label: string; hint: string }> = [
+  { id: '', label: 'Todas', hint: '' },
+  { id: 'waiting', label: 'Esperando respuesta', hint: 'El último comentario es tuyo' },
+  { id: 'replied', label: 'Te respondieron', hint: 'Alguien comentó después de ti' },
+];
 
 const SORTS: Array<{ id: SortBy; label: string }> = [
   { id: 'due', label: 'Fecha y hora de entrega' },
@@ -159,6 +165,25 @@ export const FilterBar = forwardRef<HTMLInputElement, Props>(function FilterBar(
         }
       </Dropdown>
 
+      <Dropdown
+        icon={<MessagesSquare size={13} />}
+        label={filters.conversation ? (CONVERSATIONS.find((c) => c.id === filters.conversation)?.label ?? 'Conversación') : 'Conversación'}
+        active={Boolean(filters.conversation)}
+        width={240}
+      >
+        {(close) =>
+          CONVERSATIONS.map((c) => (
+            <MenuItem key={c.id || 'all'} active={filters.conversation === c.id} onClick={() => (set({ conversation: c.id }), close())}>
+              <span className="flex flex-1 flex-col">
+                <span>{c.label}</span>
+                {c.hint && <span className="text-[11px] text-faint">{c.hint}</span>}
+              </span>
+              {filters.conversation === c.id && <Check size={13} className="text-accent" />}
+            </MenuItem>
+          ))
+        }
+      </Dropdown>
+
       <Toggle active={filters.withTime} onClick={() => set({ withTime: !filters.withTime })} icon={<Clock size={13} />} label="Con hora" />
       {timerAvailable && (
         <Toggle
@@ -173,7 +198,7 @@ export const FilterBar = forwardRef<HTMLInputElement, Props>(function FilterBar(
         <button
           className="btn-ghost h-8 px-2 text-[12px]"
           title="Limpiar filtros"
-          onClick={() => onChange({ search: '', location: '', statuses: [], priorities: [], withTime: false, timerActive: false })}
+          onClick={() => onChange({ ...EMPTY_FILTERS })}
         >
           <FilterX size={13} />
         </button>

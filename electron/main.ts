@@ -42,6 +42,7 @@ function buildState(): AppState {
     hierarchy: cache.hierarchy,
     tasks: cache.tasks,
     closedTasks: cache.closedTasks ?? [],
+    commentSummaries: cache.commentSummaries ?? {},
     sync: data.sync,
     timer: cache.timer,
     window: windows.state,

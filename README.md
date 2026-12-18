@@ -1,6 +1,6 @@
 # ClickUp Focus
 
-App de escritorio (Electron + React + TypeScript + Vite + Tailwind CSS) para gestionar **solo tus tareas de ClickUp**: vistas inteligentes (incluida una pestaña de cerradas en los últimos 7 días), creación y edición rápidas, checklists, time tracking, bandeja del sistema, atajo global, modo compacto flotante y notificaciones nativas.
+App de escritorio (Electron + React + TypeScript + Vite + Tailwind CSS) para gestionar **solo tus tareas de ClickUp**: vistas inteligentes (incluida una pestaña de cerradas en los últimos 7 días), etiquetas de conversación ("Esperando" / "Te respondieron"), creación y edición rápidas, checklists, time tracking, bandeja del sistema, atajo global, modo compacto flotante y notificaciones nativas.
 
 ## Requisitos
 
@@ -101,6 +101,11 @@ src/
 
 - Solo se muestran tareas asignadas a tu `user_id` y abiertas (estatus que no son `closed` ni `done`).
 - La pestaña **Cerradas (7 días)** es aparte: muestra tus tareas en estatus `closed` o `done` cerradas en los últimos 7 días (según `date_closed`/`date_done`), de la más reciente a la más antigua. No cuenta en los demás contadores ni en la bandeja. Puedes reabrir una tarea desde su estatus.
+- **Etiquetas de conversación** según el último comentario de cada tarea pendiente (incluidas las respuestas del hilo de ese comentario):
+  - **Esperando**: el último comentario es tuyo; estás a la espera del cliente o de un compañero.
+  - **Te respondieron**: comentaste antes y alguien escribió después.
+  - El filtro **Conversación** muestra solo unas u otras.
+  - Los comentarios se revisan en segundo plano tras cada sincronización, en tandas de hasta 30 tareas por minuto: primero las nuevas o modificadas, y el resto cada 30 minutos. También se actualizan al abrir el detalle o al comentar desde la app.
 - Los estatus se leen de cada lista (`GET /list/{id}`) y se cachean 60 min; "Completar" usa el estatus `closed` de la lista (o `done` si no existe).
 - Fechas: sin hora se guardan a las 12:00:00 locales con `due_date_time: false`; con hora, el timestamp local exacto con `due_date_time: true`.
 - Time tracking con `tid`; si la ClickApp no está habilitada en el Workspace, los controles se desactivan con un aviso.

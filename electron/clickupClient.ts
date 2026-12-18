@@ -107,6 +107,7 @@ interface RawComment {
   id: string;
   comment_text: string;
   date: NumLike;
+  reply_count?: NumLike;
   user: RawUser;
 }
 
@@ -279,7 +280,7 @@ export function normalizeTimeEntry(raw: RawTimeEntry): TimeEntry {
 
 function normalizeComment(raw: RawComment): TaskComment {
   const user = normalizeAssignee(raw.user);
-  return { id: String(raw.id), text: raw.comment_text ?? '', date: toMs(raw.date) ?? 0, user };
+  return { id: String(raw.id), text: raw.comment_text ?? '', date: toMs(raw.date) ?? 0, replyCount: Number(raw.reply_count ?? 0) || 0, user };
 }
 
 // ---------------------------------------------------------------------------
@@ -533,6 +534,12 @@ export class ClickUpClient {
 
   async getComments(taskId: string): Promise<TaskComment[]> {
     const res = await this.request<{ comments: RawComment[] }>('GET', `/task/${taskId}/comment`);
+    return (res.comments ?? []).map(normalizeComment).sort((a, b) => a.date - b.date);
+  }
+
+  /** Respuestas del hilo de un comentario. */
+  async getCommentReplies(commentId: string): Promise<TaskComment[]> {
+    const res = await this.request<{ comments: RawComment[] }>('GET', `/comment/${commentId}/reply`);
     return (res.comments ?? []).map(normalizeComment).sort((a, b) => a.date - b.date);
   }
 

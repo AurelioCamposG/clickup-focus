@@ -4,6 +4,7 @@ import path from 'node:path';
 import type {
   AppSettings,
   ClickUpUser,
+  CommentSummary,
   Hierarchy,
   Task,
   TaskStatus,
@@ -51,6 +52,8 @@ export interface CacheData {
   timer: TimerCache;
   /** Modo de hora escrito por la app para cada tarea (respaldo si la API no envía due_date_time). */
   dueOverrides: Record<string, DueModeOverride>;
+  /** Último comentario por tarea (etiquetas "Esperando" / "Te respondieron"). */
+  commentSummaries: Record<string, CommentSummary>;
 }
 
 export interface NotificationLog {
@@ -172,6 +175,7 @@ export class Store {
       listStatuses: {},
       timer: { ...EMPTY_TIMER },
       dueOverrides: {},
+      commentSummaries: {},
     }));
     this.notifications = new JsonFile<NotificationLog>(file('notifications.json'), () => ({
       lastDailyDigestDate: null,

@@ -1,4 +1,4 @@
-import type { ClickUpUser, Hierarchy, Task, TimeEntry, Workspace } from './clickup';
+import type { ClickUpUser, CommentSummary, Hierarchy, Task, TimeEntry, Workspace } from './clickup';
 import type { AppSettings } from './settings';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'rate_limited' | 'error';
@@ -43,6 +43,8 @@ export interface AppState {
   tasks: Task[];
   /** Mis tareas cerradas en los últimos 7 días. */
   closedTasks: Task[];
+  /** Último comentario por tarea (etiquetas de conversación). */
+  commentSummaries: Record<string, CommentSummary>;
   sync: SyncState;
   timer: TimerState;
   window: WindowState;
