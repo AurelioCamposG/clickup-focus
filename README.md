@@ -14,7 +14,7 @@ App de escritorio (Electron + React + TypeScript + Vite + Tailwind CSS) para ges
 npm install        # instalar dependencias
 npm run dev        # desarrollo: Vite (HMR) + Electron con reinicio automático de Main/Preload
 npm run build      # tsc --noEmit + build de Vite (dist/) + Main/Preload (dist-electron/) + ícono
-npm run dist       # build + instalador NSIS y ejecutable portable de Windows en release/
+npm run dist       # build, vacía release/ y genera el instalador NSIS y el portable de Windows
 ```
 
 Otros:
@@ -38,7 +38,7 @@ Cada versión debe quedar documentada y subida a GitHub:
 
 1. Sube la versión en `package.json` siguiendo SemVer (`npm version patch|minor|major --no-git-tag-version`).
 2. Añade la entrada en `CHANGELOG.md` (Añadido / Cambiado / Corregido) y actualiza este README si cambia el uso, los comandos o la arquitectura.
-3. Verifica: `npm run build` (incluye `tsc --noEmit`) y, si hay que distribuirla, `npm run dist`.
+3. Verifica: `npm run build` (incluye `tsc --noEmit`) y, si hay que distribuirla, `npm run dist`. Este vacía `release/` antes de empaquetar, así que solo queda el instalador de la versión actual. Las anteriores se regeneran desde su etiqueta: `git checkout vX.Y.Z`, `npm install` y `npm run dist`. Si la app portable está abierta desde `release/`, ciérrala antes.
 4. Haz commit, crea la etiqueta y súbelo todo:
 
    ```bash

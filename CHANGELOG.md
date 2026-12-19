@@ -6,6 +6,11 @@ Todos los cambios relevantes de ClickUp Focus. El formato sigue [Keep a Changelo
 - **MINOR** (1.1.0): funcionalidades nuevas compatibles.
 - **PATCH** (1.0.1): correcciones de errores.
 
+## [Sin publicar]
+
+### Cambiado
+- `npm run dist` vacía `release/` tras compilar y antes de empaquetar, para que solo quede el instalador de la versión actual.
+
 ## [1.2.0] - 2026-12-18
 
 ### Añadido

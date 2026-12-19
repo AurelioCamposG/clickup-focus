@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && node scripts/build-electron.mjs",
     "start": "electron .",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && node scripts/clean-release.mjs && electron-builder --win"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
